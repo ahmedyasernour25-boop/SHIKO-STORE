@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shiko Store | شيكو ستور</title>
+    <style>
+        :root { --primary-color: #1a1a1a; --accent-color: #d35400; --whatsapp-color: #25d366; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background: #f4f4f4; color: #333; padding-bottom: 100px; }
+        header { background: var(--primary-color); color: white; padding: 20px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.3); }
+        
+        /* أيقونة العربة */
+        .cart-icon { position: fixed; left: 20px; bottom: 30px; background: var(--accent-color); color: white; padding: 15px; border-radius: 50%; cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.4); z-index: 1000; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; font-size: 24px; }
+        .cart-count { position: absolute; top: -5px; right: -5px; background: red; color: white; border-radius: 50%; padding: 3px 8px; font-size: 14px; font-weight: bold; }
+
+        /* شبكة المنتجات */
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 25px; padding: 30px; max-width: 1200px; margin: 0 auto; }
+        .product-card { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.08); transition: 0.3s; text-align: center; }
+        .product-card:hover { transform: translateY(-8px); box-shadow: 0 8px 20px rgba(0,0,0,0.15); }
+        .product-card img { width: 100%; height: 300px; object-fit: cover; border-bottom: 2px solid #eee; }
+        .product-card h3 { margin: 15px 0 5px; font-size: 1.3rem; }
+        .price { color: var(--accent-color); font-weight: bold; font-size: 1.2rem; margin-bottom: 15px; }
+        .add-btn { background: var(--primary-color); color: white; border: none; padding: 12px 25px; border-radius: 8px; cursor: pointer; font-weight: bold; margin-bottom: 20px; transition: 0.2s; }
+        .add-btn:hover { background: #444; }
+
+        /* نافذة السلة */
+        #cart-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 2000; animation: fadeIn 0.3s; }
+        .cart-content { background: white; width: 90%; max-width: 450px; margin: 40px auto; padding: 25px; border-radius: 15px; max-height: 85vh; overflow-y: auto; position: relative; }
+        .cart-item { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding: 12px 0; }
+        .checkout-btn { background: var(--whatsapp-color); color: white; border: none; width: 100%; padding: 18px; font-size: 1.2rem; border-radius: 10px; cursor: pointer; margin-top: 25px; font-weight: bold; box-shadow: 0 4px 10px rgba(37, 211, 102, 0.3); }
+        .close-btn { background: #ddd; border: none; width: 100%; padding: 10px; margin-top: 10px; border-radius: 8px; cursor: pointer; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Shiko Store 👕</h1>
+    <p>أفضل الخامات وأحدث الصيحات</p>
+</header>
+
+<div class="cart-icon" onclick="toggleCart()">
+    🛒 <span class="cart-count" id="cart-count">0</span>
+</div>
+
+<div class="products-grid" id="products">
+    </div>
+
+<div id="cart-modal">
+    <div class="cart-content">
+        <h2 style="text-align: center; margin-top: 0;">طلباتك 🛒</h2>
+        <div id="cart-items">
+            </div>
+        <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 1.3rem; margin-top: 20px; border-top: 2px solid #eee; padding-top: 15px;">
+            <span>الإجمالي:</span>
+            <span><span id="total-price">0</span> ج.م</span>
+        </div>
+        <button class="checkout-btn" onclick="checkout()">✅ إرسال الطلب للواتساب</button>
+        <button class="close-btn" onclick="toggleCart()">رجوع للتسوق</button>
+    </div>
+</div>
+
+<script>
+    // قائمة المنتجات (تقدر تعدل الصور والأسعار هنا)
+    const products = [
+        { id: 1, name: "تيشيرت شيكو أسود", price: 450, img: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400" },
+        { id: 2, name: "هودِي أوفر سايز", price: 750, img: "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=400" },
+        { id: 3, name: "قميص صيفي مودرن", price: 600, img: "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=400" },
+        { id: 4, name: "بنطلون جينز كارغو", price: 850, img: "https://images.unsplash.com/photo-1624372333716-29392f7a36f0?w=400" }
+    ];
+
+    let cart = [];
+
+    function displayProducts() {
+        const grid = document.getElementById('products');
+        grid.innerHTML = products.map(p => `
+            <div class="product-card">
+                <img src="${p.img}" alt="${p.name}">
+                <h3>${p.name}</h3>
+                <div class="price">${p.price} جنيه</div>
+                <button class="add-btn" onclick="addToCart(${p.id})">أضف إلى العربة</button>
+            </div>
+        `).join('');
+    }
+
+    function addToCart(id) {
+        const item = products.find(p => p.id === id);
+        cart.push(item);
+        updateCartUI();
+        // تنبيه بسيط بدل الـ alert المزعج
+        const btn = event.target;
+        btn.innerText = "✅ تمت الإضافة";
+        setTimeout(() => btn.innerText = "أضف إلى العربة", 1000);
+    }
+
+    function updateCartUI() {
+        document.getElementById('cart-count').innerText = cart.length;
+        const cartItemsDiv = document.getElementById('cart-items');
+        cartItemsDiv.innerHTML = cart.length === 0 ? '<p style="text-align:center">العربة فارغة حالياً</p>' : 
+        cart.map((item, index) => `
+            <div class="cart-item">
+                <span style="font-weight:500">${item.name}</span>
+                <span>${item.price} ج.م</span>
+                <button onclick="removeFromCart(${index})" style="color:red; border:none; background:none; cursor:pointer; font-size:1.1rem">🗑️</button>
+            </div>
+        `).join('');
+        
+        const total = cart.reduce((sum, item) => sum + item.price, 0);
+        document.getElementById('total-price').innerText = total;
+    }
+
+    function removeFromCart(index) {
+        cart.splice(index, 1);
+        updateCartUI();
+    }
+
+    function toggleCart() {
+        const modal = document.getElementById('cart-modal');
+        modal.style.display = modal.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function checkout() {
+        if (cart.length === 0) {
+            alert("ضيف حاجة للعربة الأول يا بطل!");
+            return;
+        }
+
+        const phoneNumber = "201114892275"; 
+        let message = "مرحباً Shiko Store! أريد شراء هذه المنتجات:%0A%0A";
+        
+        cart.forEach((item, index) => {
+            message += `🔹 *${item.name}* - ${item.price} ج.م%0A`;
+        });
+
+        const total = cart.reduce((sum, item) => sum + item.price, 0);
+        message += `%0A💰 *الإجمالي: ${total} جنيه*%0A%0Aأريد تأكيد هذا الطلب!`;
+
+        // الحل النهائي لمشكلة التحويل
+        const whatsappURL = `https://api.whatsapp.com/send?phone=${phoneNumber}&text=${message}`;
+        window.location.assign(whatsappURL);
+    }
+
+    displayProducts();
+</script>
+
+</body>
+</html>
